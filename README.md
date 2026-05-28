@@ -4,12 +4,13 @@ Public build images for the Hopper team's [`hvy`](https://git.intern.spaceteamaa
 These are published so team members can **pull** prebuilt images instead of building them
 locally (the ARM toolchain image in particular is slow to build from scratch).
 
-Both images are multi-arch (`linux/amd64` + `linux/arm64`).
+All images are multi-arch (`linux/amd64` + `linux/arm64`).
 
 | Image | Docker Hub | Contents | Size (per arch) |
 |-------|------------|----------|------|
 | embedded | [`sibkru/hopper-hvy-embedded`](https://hub.docker.com/r/sibkru/hopper-hvy-embedded) | Ubuntu 24.04 + Arm GNU Toolchain (`arm-none-eabi` GCC 14.3) + cmake/ninja/make/git/python3/sccache | ~1.19 GB |
 | nanopb | [`sibkru/hopper-hvy-nanopb`](https://hub.docker.com/r/sibkru/hopper-hvy-nanopb) | python:3.12-slim + nanopb + protobuf compiler + grpcio-tools | ~425 MB |
+| linux-cpp | [`sibkru/hopper-hvy-linux-cpp`](https://hub.docker.com/r/sibkru/hopper-hvy-linux-cpp) | Ubuntu 22.04 + build-essential + cmake/git/python3 (native C/C++ host builds) | ~450 MB |
 
 ---
 
@@ -51,6 +52,22 @@ and `grpcio-tools`.
 GPL components is available from the standard Debian source archives. nanopb upstream:
 <https://github.com/nanopb/nanopb>.
 
+## sibkru/hopper-hvy-linux-cpp
+
+Native Linux C/C++ build image for the Hopper `hvy` build system, used for the Connect3 plugins,
+the desktop unit tests (DCM / TCB / sequence validator), and the host-side protobuf build.
+
+**Contains:** Ubuntu 22.04 + `build-essential` (GCC, g++, make, libc6-dev), `cmake`, `git`,
+`python3`, `ca-certificates`. protobuf is **not** installed from apt — every `protoc` call uses
+the statically-built protobuf produced from source by the `build-protobuf` task.
+
+**Tags:** `22.04` (pinned to the Ubuntu base, preferred), `latest`.
+
+**Licensing:** GPLv3 / LGPL / BSD / permissive components, all unmodified from the Ubuntu 22.04
+archive (`build-essential`, glibc, `git`, `cmake`, `python3`), with notices under
+`/usr/share/doc/*/copyright`. Corresponding source for the GPL components is available from the
+standard Ubuntu source archives. Not affiliated with or endorsed by Canonical Ltd.
+
 ---
 
 ## Building & publishing (maintainers)
@@ -75,6 +92,11 @@ docker buildx build --builder hvy-native --platform linux/amd64,linux/arm64 \
 docker buildx build --builder hvy-native --platform linux/amd64,linux/arm64 \
   -t sibkru/hopper-hvy-nanopb:fc7d53c -t sibkru/hopper-hvy-nanopb:latest \
   --push nanopb/
+
+# linux-cpp
+docker buildx build --builder hvy-native --platform linux/amd64,linux/arm64 \
+  -t sibkru/hopper-hvy-linux-cpp:22.04 -t sibkru/hopper-hvy-linux-cpp:latest \
+  --push linux-cpp/
 ```
 
 Verify a published manifest has both arches:
